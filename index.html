@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Rutas de memoria</title>
+<meta name="description" content="Rutas de palacio de memoria: crea, practica, guarda y repasa.">
+<meta name="theme-color" content="#e23b2a">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Rutas">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, estudio personal
+   IDEA un mapa de metro: cada ruta es una línea, cada lugar una estación
+   PICTURE la ruta elegida dibujada como línea vertical con estaciones numeradas y lo guardado en cada una
+   COLOUR blanco, tinta casi negra, rojo de línea de metro, amarillo de aviso, verde de "libre"
+   TYPE Archivo + Inter
+   LAYOUT laptop: lista de rutas a la izquierda, línea grande a la derecha; teléfono: pestañas, luego lista, luego línea */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121316);--ink:light-dark(#16181d,#eceef2);--mut:light-dark(#5d626c,#a3a8b2);--line:light-dark(#e23b2a,#ff5a47);--soft:light-dark(#fdecea,#3a1d1a);--yel:light-dark(#ffd23f,#e0b42a);--ok:light-dark(#1f8a4c,#4cc97f);--okbg:light-dark(#e4f5ea,#173525);--panel:light-dark(#f4f5f7,#1c1e23);--edge:light-dark(#dfe1e6,#30333a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:20px 48px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1320px;margin:0 auto}
+h1,h2,h3{font-family:Archivo,system-ui,sans-serif;letter-spacing:-.02em;line-height:1.05;margin:0}
+h1{font-size:clamp(30px,4vw,44px);font-weight:800}
+h2{font-size:26px;font-weight:700}
+h3{font-size:19px;font-weight:700}
+.top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:16px;margin-bottom:18px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px}
+.tab{font:600 15px Inter,sans-serif;border:1.5px solid var(--edge);background:var(--bg);color:var(--ink);padding:10px 14px;border-radius:999px;cursor:pointer;min-height:44px}
+.tab[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tab .n{display:inline-block;background:var(--yel);color:#16181d;border-radius:999px;font-size:12px;padding:0 7px;margin-left:6px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:22px}
+@media(min-width:760px){.grid{grid-template-columns:minmax(0,340px) minmax(0,1fr)}}
+.list{display:grid;gap:8px;align-content:start}
+.rc{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;text-align:left;border:1.5px solid var(--edge);background:var(--bg);color:var(--ink);border-radius:14px;padding:12px 14px;cursor:pointer;font:inherit}
+.rc:hover{border-color:var(--mut)}
+.rc[aria-current=true]{border-color:var(--line);box-shadow:inset 4px 0 0 var(--line)}
+.dot{width:14px;height:14px;border-radius:50%;background:var(--line)}
+.rc b{display:block;font-family:Archivo;font-size:17px}
+.rc small{color:var(--mut);font-size:13px}
+.chip{font-size:13px;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.c-free{background:var(--okbg);color:var(--ok)}.c-use{background:var(--soft);color:var(--line)}.c-due{background:var(--yel);color:#16181d}.c-fix{background:var(--panel);color:var(--mut)}
+.panel{background:var(--panel);border-radius:18px;padding:clamp(16px,3vw,28px)}
+.head{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:start;margin-bottom:18px}
+.meta{color:var(--mut);font-size:15px;margin-top:6px}
+.metro{list-style:none;margin:0;padding:0;position:relative}
+.metro li{position:relative;display:grid;grid-template-columns:44px 1fr;gap:14px;padding-bottom:14px}
+.metro li::before{content:"";position:absolute;left:19px;top:0;bottom:0;width:6px;background:var(--line)}
+.metro li:first-child::before{top:20px}.metro li:last-child::before{bottom:calc(100% - 20px)}
+.st{position:relative;z-index:1;width:44px;height:44px;border-radius:50%;background:var(--bg);border:5px solid var(--line);display:grid;place-items:center;font:800 15px Archivo;color:var(--ink)}
+.metro .pl{font-weight:600;font-size:17px;padding-top:9px}
+.metro .im{display:block;font-weight:400;font-size:15px;color:var(--ink);background:var(--bg);border-left:3px solid var(--yel);padding:6px 10px;border-radius:6px;margin-top:6px}
+.btn{font:600 15px Inter,sans-serif;border:0;border-radius:12px;padding:11px 16px;min-height:44px;cursor:pointer;background:var(--ink);color:var(--bg)}
+.btn.red{background:var(--line);color:#fff}.btn.ok{background:var(--ok);color:#fff}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--edge)}
+.btn:focus-visible,.tab:focus-visible,.rc:focus-visible,.opt:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+label{display:block;font-weight:600;font-size:15px;margin:14px 0 6px}
+input,textarea,select{font:16px Inter,sans-serif;width:100%;padding:11px 12px;border-radius:10px;border:1.5px solid var(--edge);background:var(--bg);color:var(--ink)}
+textarea{min-height:220px;line-height:1.6}
+.hint{color:var(--mut);font-size:14px;margin:6px 0 0}
+.slot{display:grid;grid-template-columns:36px minmax(0,140px) 1fr;gap:10px;align-items:center;margin-top:8px}
+.slot span{font:800 15px Archivo;color:var(--line);text-align:center}
+.slot em{font-style:normal;font-weight:600;font-size:15px}
+@media(max-width:600px){.slot{grid-template-columns:30px 1fr}.slot input{grid-column:1/-1}}
+.quiz{text-align:center;max-width:620px;margin:0 auto}
+.bar{display:flex;justify-content:space-between;color:var(--mut);font-size:15px;font-variant-numeric:tabular-nums;margin-bottom:14px}
+.ask{color:var(--mut);font-size:16px}
+.big{font:800 clamp(30px,6vw,50px)/1.05 Archivo;letter-spacing:-.02em;margin:10px 0 22px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.opt{font:600 17px Inter,sans-serif;padding:16px;border-radius:14px;border:2px solid var(--edge);background:var(--bg);color:var(--ink);cursor:pointer;min-height:56px}
+@media(hover:hover) and (pointer:fine){.opt:hover{border-color:var(--ink)}}
+.opt{-webkit-tap-highlight-color:transparent}
+.opt.y{border-color:var(--ok);background:var(--okbg)}.opt.n{border-color:var(--line);background:var(--soft)}
+.prog{height:8px;background:var(--edge);border-radius:9px;overflow:hidden;margin-bottom:18px}.prog i{display:block;height:100%;background:var(--line)}
+.score{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:12px;margin:18px 0}
+.score div{background:var(--bg);border-radius:14px;padding:14px}
+.score b{display:block;font:800 34px Archivo;white-space:nowrap}
+.score small{color:var(--mut)}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:14px 0}
+.dict{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-top:16px}
+.dict div{background:var(--bg);border-radius:12px;padding:12px 14px;position:relative}
+.dict b{display:block;font-family:Archivo;font-size:17px}
+.dict button{position:absolute;top:6px;right:6px;border:0;background:none;color:var(--mut);cursor:pointer;font-size:18px;width:32px;height:32px}
+.empty{color:var(--mut);padding:24px 0}
+.note{font-size:13px;color:var(--mut);margin-top:24px}
+</style>
+<style>body{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}</style>
+</head>
+<body>
+<div class="band">
+  <div class="top">
+    <div><h1>Rutas de memoria</h1><p class="meta" style="margin:8px 0 0">Guarda hoy, repasa mañana, pásalo a tus tarjetas y libera la ruta.</p></div>
+    <nav class="tabs" id="tabs"></nav>
+  </div>
+  <main id="app"></main>
+  <p class="note">Las rutas y el tema de ejemplo son de muestra; edítalas o bórralas. Todo se guarda en este navegador: usa Respaldo para no perderlo.</p>
+</div>
+
+<script>
+{
+const KEY='rutasMemoria.v1';
+const DAY=864e5;
+const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d.getTime()};
+const uid=()=>Math.random().toString(36).slice(2,9);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=ms=>{const s=Math.round(ms/100)/10;return s<60?s.toFixed(1)+' s':Math.floor(s/60)+':'+String(Math.round(s%60)).padStart(2,'0')+' min'};
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+const sample=()=>{const t=today();return{routes:[
+ {id:uid(),name:'Mi casa',kind:'dia',loci:['Portón','Cochera','Puerta principal','Sala: sillón','Televisión','Comedor','Estufa','Refrigerador','Escaleras','Baño: regadera','Mi cuarto: cama','Ventana del cuarto'],use:{topic:'Criterios de Ranson (ingreso)',date:t-DAY,reviews:[],items:{0:'Un anciano de 56 años abre el portón con bastón (edad >55)',1:'Coche lleno de glóbulos blancos como palomitas (leucos >16 mil)',2:'La puerta escurre miel (glucosa >200)',3:'Sillón con un hígado sentado gritando LDH',4:'TV transmitiendo solo "AST 250"'}},stats:{best:0,runs:0}},
+ {id:uid(),name:'Casa de mis papás',kind:'dia',loci:['Reja','Jardín','Árbol','Puerta','Recibidor','Sala','Cocina','Patio','Lavadero','Cuarto de mis papás'],use:null,stats:{best:41000,runs:3}},
+ {id:uid(),name:'La clínica',kind:'dia',loci:['Estacionamiento','Recepción','Sala de espera','Báscula','Sala de máquinas','Estación de enfermería','Consultorio','Farmacia','Comedor','Salida'],use:null,stats:{best:0,runs:0}},
+ {id:uid(),name:'Calle de mi colonia',kind:'fija',loci:['Esquina con la tienda','Poste','Casa del vecino','Casa verde','Parque','Iglesia','Papelería','Parada del camión'],use:null,stats:{best:0,runs:0}}
+],dict:[{c:'Potasio',i:'Plátano'},{c:'Sodio',i:'Salero'},{c:'Riñón',i:'Frijol gigante'},{c:'Inflamación',i:'Fuego'},{c:'Inhibición',i:'Candado'},{c:'Lupus',i:'Lobo'}]}};
+
+let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!Array.isArray(S.routes))S=sample();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+let infPref=false,tab='rutas',sel=S.routes[0]?.id,editing=null,quiz=null,review=null,storeId=null,q='';
+const R=id=>S.routes.find(r=>r.id===id);
+
+// estado de una ruta: libre / en uso / toca repaso / lista para liberar
+const status=r=>{
+ if(!r.use)return r.kind==='fija'?{c:'c-fix',t:'Fija · libre'}:{c:'c-free',t:'Libre'};
+ const d=Math.floor((today()-r.use.date)/DAY),done=r.use.reviews.length;
+ const plan=[1,3];
+ if(done>=plan.length)return{c:'c-due',t:'Lista para liberar',due:true,free:true};
+ if(d>=plan[done])return{c:'c-due',t:'Toca repaso '+(done+1),due:true};
+ const k=plan[done]-d;return{c:'c-use',t:'En uso · repaso en '+k+(k===1?' día':' días')};
+};
+const dueCount=()=>S.routes.filter(r=>status(r).due).length;
+
+const TABS=[['rutas','Rutas'],['guardar','Guardar'],['repasar','Repasar'],['practicar','Practicar'],['dic','Diccionario'],['datos','Respaldo']];
+const drawTabs=()=>{const n=dueCount();document.getElementById('tabs').innerHTML=TABS.map(([k,t])=>`<button class="tab" data-tab="${k}" aria-selected="${tab===k}">${t}${k==='repasar'&&n?`<span class="n">${n}</span>`:''}</button>`).join('')};
+
+const card=r=>{const s=status(r);return`<button class="rc" data-sel="${r.id}" aria-current="${sel===r.id}"><span class="dot"></span><span><b>${esc(r.name)}</b><small>${r.loci.length} lugares${r.use?' · '+esc(r.use.topic):''}</small></span><span class="chip ${s.c}">${s.t}</span></button>`};
+
+const metro=(r,showImg=true)=>`<ol class="metro">${r.loci.map((l,i)=>`<li><span class="st">${i+1}</span><span class="pl">${esc(l)}${showImg&&r.use&&r.use.items[i]?`<span class="im">${esc(r.use.items[i])}</span>`:''}</span></li>`).join('')}</ol>`;
+
+const views={
+rutas(){
+ const r=R(sel);
+ let right;
+ if(editing){const e=editing.id?R(editing.id):{name:'',loci:[],kind:'dia'};
+  right=`<div class="panel"><h2>${editing.id?'Editar ruta':'Nueva ruta'}</h2>
+  <label for="f-name">Nombre</label><input id="f-name" value="${esc(e.name)}" placeholder="Ej. Casa de mi abuela">
+  <label for="f-kind">Uso</label><select id="f-kind"><option value="dia"${e.kind==='dia'?' selected':''}>Ruta de rotación (se libera después de repasar)</option><option value="fija"${e.kind==='fija'?' selected':''}>Ruta fija (para un tema que quieres guardar siempre)</option></select>
+  <label for="f-loci">Lugares, uno por renglón y en orden</label><textarea id="f-loci" placeholder="Portón&#10;Cochera&#10;Puerta">${esc(e.loci.join('\n'))}</textarea>
+  <p class="hint">Mejor 10 a 20 lugares grandes y distintos. Nada de cajones ni objetos chiquitos.</p>
+  <div class="row" style="margin-top:16px"><button class="btn red" data-act="saveRoute">Guardar ruta</button><button class="btn ghost" data-act="cancel">Cancelar</button>${editing.id?`<button class="btn ghost" data-act="delRoute" style="margin-left:auto">${editing.confirm?'¿Seguro? Toca otra vez':'Borrar ruta'}</button>`:''}</div></div>`;
+ }else if(r){const s=status(r);
+  right=`<div class="panel"><div class="head"><div><h2>${esc(r.name)}</h2><p class="meta">${r.loci.length} lugares · ${r.use?`Guardado: <b>${esc(r.use.topic)}</b>`:'Sin nada guardado'}${r.stats.best?' · Mejor recorrido: '+fmt(r.stats.best):''}</p></div><span class="chip ${s.c}">${s.t}</span></div>
+  <div class="row" style="margin-bottom:20px">${r.use?(s.due?`<button class="btn red" data-act="startReview" data-id="${r.id}">${s.free?'Último vistazo':'Repasar ahora'}</button>`:''):`<button class="btn red" data-act="goStore" data-id="${r.id}">Guardar algo aquí</button>`}<button class="btn" data-act="goPractice" data-id="${r.id}">Practicar ruta</button>${r.use?`<button class="btn ok" data-act="release" data-id="${r.id}">Ya está en mis tarjetas · liberar</button>`:''}<button class="btn ghost" data-act="edit" data-id="${r.id}">Editar</button></div>
+  ${metro(r)}</div>`;
+ }else right=`<div class="panel empty">Crea tu primera ruta.</div>`;
+ return`<div class="grid"><div class="list">${S.routes.map(card).join('')}<button class="btn ghost" data-act="new">+ Nueva ruta</button></div>${right}</div>`;
+},
+guardar(){
+ const free=S.routes.filter(r=>!r.use);
+ if(!free.length)return`<div class="panel"><h2>No hay rutas libres</h2><p class="meta">Repasa y libera alguna, o crea una nueva.</p></div>`;
+ if(!storeId||!free.some(r=>r.id===storeId))storeId=free.find(r=>r.kind==='dia')?.id||free[0].id;
+ const r=R(storeId);
+ return`<div class="grid"><div class="list"><h3 style="margin-bottom:4px">Rutas libres</h3>${free.map(x=>card({...x})).join('').replace(`aria-current="${sel===storeId}"`,'').replaceAll(`data-sel=`,`data-store=`)}</div>
+ <div class="panel"><h2>Guardar en ${esc(r.name)}</h2>
+ <label for="s-topic">Tema</label><input id="s-topic" placeholder="Ej. Clasificación KDIGO de ERC">
+ <p class="hint">Convierte cada dato en una imagen rara y ponla en el lugar. La primera que se te ocurra sirve. Deja vacío lo que no uses.</p>
+ ${r.loci.map((l,i)=>`<div class="slot"><span>${i+1}</span><em>${esc(l)}</em><input data-slot="${i}" aria-label="Imagen en ${esc(l)}" placeholder="Imagen y dato"></div>`).join('')}
+ <div class="row" style="margin-top:18px"><button class="btn red" data-act="store">Guardar · repaso mañana</button></div></div></div>`;
+},
+repasar(){
+ if(review){const r=R(review.id),i=review.list[review.k];
+  if(i===undefined){const ok=review.ok;return`<div class="panel quiz"><h2>Repaso terminado</h2><div class="score"><div><b>${ok}/${review.list.length}</b><small>recordados</small></div><div><b>${fmt(Date.now()-review.t0)}</b><small>tiempo</small></div></div>
+   <p class="meta">${review.miss.length?'Refuerza: '+review.miss.map(j=>esc(r.loci[j])).join(', '):'Todo salió. Si ya lo pasaste a tus tarjetas, libera la ruta.'}</p>
+   <div class="row" style="justify-content:center;margin-top:16px"><button class="btn ok" data-act="release" data-id="${r.id}">Ya está en mis tarjetas · liberar</button><button class="btn ghost" data-act="endReview">Volver</button></div></div>`}
+  return`<div class="panel quiz"><div class="prog"><i style="width:${review.k/review.list.length*100}%"></i></div><div class="bar"><span>${esc(r.use.topic)}</span><span>${review.k+1} de ${review.list.length}</span></div>
+  <p class="ask">Estación ${i+1}</p><p class="big">${esc(r.loci[i])}</p>
+  ${review.show?`<p class="metro"><span class="im" style="font-size:18px;text-align:left">${esc(r.use.items[i])}</span></p><div class="row" style="justify-content:center;margin-top:18px"><button class="btn ok" data-act="rv" data-v="1">Lo tenía</button><button class="btn red" data-act="rv" data-v="0">Se me fue</button></div>`:`<p class="hint">¿Qué pusiste aquí? Dilo en voz alta o en tu mente.</p><div class="row" style="justify-content:center;margin-top:18px"><button class="btn" data-act="reveal">Mostrar</button></div>`}</div>`;
+ }
+ const used=S.routes.filter(r=>r.use);
+ if(!used.length)return`<div class="panel"><h2>Nada por repasar</h2><p class="meta">Cuando guardes un tema en una ruta, aquí aparecerá al día siguiente y a los tres días.</p></div>`;
+ const due=used.filter(r=>status(r).due),wait=used.filter(r=>!status(r).due);
+ const blk=(t,a)=>a.length?`<h3 style="margin:8px 0">${t}</h3><div class="list">${a.map(r=>`<div class="rc" style="cursor:default"><span class="dot"></span><span><b>${esc(r.use.topic)}</b><small>${esc(r.name)} · guardado ${new Date(r.use.date).toLocaleDateString('es-MX',{day:'numeric',month:'short'})}</small></span><span class="row"><span class="chip ${status(r).c}">${status(r).t}</span><button class="btn ${status(r).due?'red':'ghost'}" data-act="startReview" data-id="${r.id}">Repasar</button></span></div>`).join('')}</div>`:'';
+ return`<div class="panel">${blk('Toca hoy',due)}${blk('Más adelante',wait)}<p class="hint" style="margin-top:16px">Plan: repaso al día siguiente y a los 3 días. Luego lo pasas a tus tarjetas y la ruta queda libre.</p></div>`;
+},
+practicar(){
+ if(quiz){const r=R(quiz.id);
+  if(quiz.inf&&quiz.done){const n=quiz.k;return`<div class="panel quiz"><h2>Práctica terminada</h2>
+   <div class="score"><div><b>${quiz.ok}/${n}</b><small>aciertos</small></div><div><b>${n?Math.round(quiz.ok/n*100):0}%</b><small>precisión</small></div><div><b>${quiz.bestStreak}</b><small>mejor racha</small></div></div>
+   <div class="row" style="justify-content:center;margin-top:16px"><button class="btn red" data-act="quiz" data-m="${quiz.mode}" data-inf="1">Seguir practicando</button><button class="btn ghost" data-act="endQuiz">Cambiar modo</button></div></div>`}
+  if(quiz.inf){const Q=quiz.qs[quiz.k];return`<div class="panel quiz"><div class="bar"><span>${esc(r.name)} · sin fin</span><span>${quiz.ok} de ${quiz.k+(quiz.pick!=null?1:0)} · racha ${quiz.streak}</span></div>
+   <p class="ask">${Q.ask}</p><p class="big">${esc(Q.show)}</p>
+   <div class="opts">${Q.opts.map((o,j)=>`<button class="opt${quiz.pick!=null?(o===Q.ans?' y':j===quiz.pick?' n':''):''}" data-opt="${j}">${esc(o)}</button>`).join('')}</div>
+   <div class="row" style="justify-content:center;margin-top:22px"><button class="btn ghost" data-act="stopInf">Terminar</button></div></div>`}
+  if(quiz.k>=quiz.qs.length){const t=quiz.t1-quiz.t0,best=r.stats.best;return`<div class="panel quiz"><h2>${quiz.ok===quiz.qs.length?'Recorrido perfecto':'Recorrido terminado'}</h2>
+   <div class="score"><div><b>${quiz.ok}/${quiz.qs.length}</b><small>aciertos</small></div><div><b>${fmt(t)}</b><small>tiempo total</small></div><div><b>${fmt(t/quiz.qs.length)}</b><small>por respuesta</small></div></div>
+   <p class="meta">${quiz.record?'Nuevo récord en esta ruta.':best?'Tu mejor tiempo aquí: '+fmt(best):''}</p>
+   <div class="row" style="justify-content:center;margin-top:16px"><button class="btn red" data-act="quiz" data-m="${quiz.mode}">Otra vez</button><button class="btn ghost" data-act="endQuiz">Cambiar modo</button></div></div>`}
+  const Q=quiz.qs[quiz.k];
+  return`<div class="panel quiz"><div class="prog"><i style="width:${quiz.k/quiz.qs.length*100}%"></i></div><div class="bar"><span>${esc(r.name)}</span><span id="clock">0.0 s</span><span>${quiz.k+1} de ${quiz.qs.length}</span></div>
+  <p class="ask">${Q.ask}</p><p class="big">${esc(Q.show)}</p>
+  <div class="opts">${Q.opts.map((o,j)=>`<button class="opt${quiz.pick!=null?(o===Q.ans?' y':j===quiz.pick?' n':''):''}" data-opt="${j}">${esc(o)}</button>`).join('')}</div></div>`;
+ }
+ const r=R(sel)||S.routes[0];if(!r)return`<div class="panel empty">Primero crea una ruta.</div>`;
+ return`<div class="grid"><div class="list">${S.routes.map(card).join('')}</div>
+ <div class="panel"><h2>Practicar ${esc(r.name)}</h2><p class="meta">10 preguntas contra el reloj. Practica sin guardar nada hasta que la ruta te salga sola, también al revés.</p>
+ <div class="modes"><button class="btn red" data-act="quiz" data-m="next">¿Qué sigue?</button><button class="btn" data-act="quiz" data-m="prev">¿Qué va antes?</button><button class="btn" data-act="quiz" data-m="num">¿Qué número es?</button><button class="btn" data-act="quiz" data-m="mix">Revuelto</button></div>
+ <label style="display:flex;gap:10px;align-items:center;font-weight:500"><input type="checkbox" id="inf" style="width:22px;height:22px"${infPref?' checked':''}> Modo sin fin: sin reloj ni límite, practicas hasta que tú digas</label>
+ <p class="hint">${r.stats.runs} recorridos${r.stats.best?' · mejor tiempo '+fmt(r.stats.best):''}</p>${metro(r,false)}</div></div>`;
+},
+dic(){
+ const list=S.dict.filter(d=>(d.c+' '+d.i).toLowerCase().includes(q.toLowerCase()));
+ return`<div class="panel"><h2>Diccionario de imágenes</h2><p class="meta">El concepto que se repite siempre va con la misma imagen. Crece solo conforme estudias.</p>
+ <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:14px"><div><label for="d-c">Concepto</label><input id="d-c" placeholder="Ej. Calcio"></div><div><label for="d-i">Imagen</label><input id="d-i" placeholder="Ej. Vaso de leche"></div><div style="align-self:end"><button class="btn red" data-act="addDict" style="width:100%">Agregar</button></div></div>
+ <label for="d-q">Buscar</label><input id="d-q" value="${esc(q)}" placeholder="Busca concepto o imagen">
+ <div class="dict">${list.map(d=>`<div><b>${esc(d.c)}</b>${esc(d.i)}<button data-deldict="${S.dict.indexOf(d)}" aria-label="Borrar">×</button></div>`).join('')||'<p class="empty">Sin resultados.</p>'}</div></div>`;
+},
+datos(){
+ return`<div class="panel"><h2>Respaldo</h2><p class="meta">Copia o descarga tus rutas para no perderlas, o carga un respaldo.</p>
+ <textarea id="j" readonly>${esc(JSON.stringify(S,null,1))}</textarea>
+ <div class="row" style="margin-top:12px"><button class="btn" data-act="copy">Copiar</button><button class="btn ghost" data-act="dl">Descargar .json</button><label class="btn ghost" style="margin:0;display:inline-flex;align-items:center">Cargar respaldo<input type="file" id="imp" accept=".json,application/json" hidden></label><span id="msg" class="hint"></span></div></div>`;
+}};
+
+const render=()=>{drawTabs();document.getElementById('app').innerHTML=views[tab]()};
+
+// Generador: baraja de estaciones sin repetir hasta agotarla, sin repetir la anterior,
+// distractores mezclando vecinos y lejanos, y la respuesta nunca en la misma casilla dos veces seguidas
+const makeGen=(L,mode)=>{const n=L.length,decks={},last={i:-1,pos:-1};
+ const draw=m=>{const valid=[...Array(n).keys()].filter(i=>m==='next'?i<n-1:m==='prev'?i>0:true);
+  if(!decks[m]||!decks[m].length){decks[m]=shuffle(valid);if(decks[m][decks[m].length-1]===last.i&&decks[m].length>1)decks[m].unshift(decks[m].pop())}
+  let i=decks[m].pop();if(i===last.i&&decks[m].length){const j=decks[m].pop();decks[m].push(i);i=j}return i};
+ return()=>{const m=mode==='mix'?['next','prev','num'][Math.floor(Math.random()*3)]:mode;
+  const i=draw(m);let show=L[i],ans,cands,ask;
+  if(m==='num'){ans='Estación '+(i+1);ask='¿Qué número de estación es…';cands=[...Array(n).keys()].filter(j=>j!==i).map(j=>'Estación '+(j+1))}
+  else{const a=m==='next'?i+1:i-1;ans=L[a];ask=m==='next'?'¿Qué lugar sigue después de…':'¿Qué lugar va antes de…';
+   const near=shuffle([a-2,a+2,a+1,a-1].filter(j=>j>=0&&j<n&&j!==i&&j!==a)).slice(0,1).map(j=>L[j]);
+   cands=[...near,...shuffle(L.filter((_,j)=>j!==i&&j!==a))]}
+  const wrong=[...new Set(cands)].filter(x=>x!==ans&&x!==show).slice(0,3);
+  const opts=shuffle([...wrong]);let pos;do{pos=Math.floor(Math.random()*(opts.length+1))}while(pos===last.pos&&opts.length>0);
+  opts.splice(pos,0,ans);last.i=i;last.pos=pos;
+  return{ask,show,ans,opts}}};
+const makeQuiz=(id,mode,inf)=>{const r=R(id),L=r.loci;if(L.length<3)return null;const gen=makeGen(L,mode);
+ return{id,mode,inf,gen,qs:inf?[gen()]:Array.from({length:10},gen),k:0,ok:0,streak:0,bestStreak:0,pick:null,t0:Date.now()}};
+
+let tick;
+const startClock=()=>{clearInterval(tick);tick=setInterval(()=>{const c=document.getElementById('clock');if(c&&quiz&&quiz.k<quiz.qs.length)c.textContent=fmt(Date.now()-quiz.t0);else clearInterval(tick)},100)};
+
+document.addEventListener('click',e=>{
+ const t=e.target.closest('button');if(!t)return;
+ const d=t.dataset;
+ if(d.tab){tab=d.tab;editing=null;quiz=null;review=null;render();return}
+ if(d.sel){sel=d.sel;editing=null;render();return}
+ if(d.store){storeId=d.store;render();return}
+ if(d.deldict){S.dict.splice(+d.deldict,1);save();render();return}
+ if(d.opt!==undefined&&quiz&&quiz.pick==null){t.blur();const Q=quiz.qs[quiz.k];quiz.pick=+d.opt;if(Q.opts[quiz.pick]===Q.ans){quiz.ok++;quiz.streak++;quiz.bestStreak=Math.max(quiz.bestStreak,quiz.streak)}else quiz.streak=0;render();
+  setTimeout(()=>{if(!quiz)return;if(quiz.inf)quiz.qs.push(quiz.gen());quiz.k++;quiz.pick=null;if(quiz.k>=quiz.qs.length&&!quiz.inf){quiz.t1=Date.now();const r=R(quiz.id),tt=quiz.t1-quiz.t0;r.stats.runs++;if(quiz.ok===quiz.qs.length&&(!r.stats.best||tt<r.stats.best)){r.stats.best=tt;quiz.record=true}save()}render()},Q.opts[quiz.pick]===Q.ans?350:900);return}
+ const a=d.act,r=d.id&&R(d.id);
+ if(a==='new'){editing={};render()}
+ if(a==='edit'){editing={id:d.id};render()}
+ if(a==='cancel'){editing=null;render()}
+ if(a==='saveRoute'){const name=document.getElementById('f-name').value.trim()||'Ruta sin nombre',loci=document.getElementById('f-loci').value.split('\n').map(s=>s.trim()).filter(Boolean),kind=document.getElementById('f-kind').value;
+  if(loci.length<3){document.getElementById('f-loci').focus();return}
+  if(editing.id){const x=R(editing.id);Object.assign(x,{name,loci,kind})}else{const x={id:uid(),name,kind,loci,use:null,stats:{best:0,runs:0}};S.routes.push(x);sel=x.id}
+  editing=null;save();render()}
+ if(a==='delRoute'){if(!editing.confirm){editing.confirm=true;render();return}S.routes=S.routes.filter(x=>x.id!==editing.id);sel=S.routes[0]?.id;editing=null;save();render()}
+ if(a==='goStore'){storeId=d.id;tab='guardar';render()}
+ if(a==='goPractice'){sel=d.id;tab='practicar';render()}
+ if(a==='store'){const x=R(storeId),items={};document.querySelectorAll('[data-slot]').forEach(inp=>{if(inp.value.trim())items[inp.dataset.slot]=inp.value.trim()});
+  const topic=document.getElementById('s-topic').value.trim();if(!topic){document.getElementById('s-topic').focus();return}
+  if(!Object.keys(items).length)return;
+  x.use={topic,date:today(),reviews:[],items};sel=x.id;tab='rutas';save();render()}
+ if(a==='release'){r.use=null;review=null;save();render()}
+ if(a==='startReview'){const list=Object.keys(r.use.items).map(Number).sort((p,q)=>p-q);review={id:r.id,list,k:0,ok:0,miss:[],show:false,t0:Date.now()};tab='repasar';render()}
+ if(a==='reveal'){review.show=true;render()}
+ if(a==='rv'){if(d.v==='1')review.ok++;else review.miss.push(review.list[review.k]);review.k++;review.show=false;
+  if(review.k>=review.list.length){const x=R(review.id),s=status(x);if(s.due&&!s.free)x.use.reviews.push(today());save()}render()}
+ if(a==='endReview'){review=null;render()}
+ if(a==='quiz'){const id=quiz?quiz.id:(R(sel)?sel:S.routes[0].id);const inf=d.inf?true:quiz?quiz.inf:infPref;quiz=makeQuiz(id,d.m,inf);if(!quiz){return}render();if(!inf)startClock()}
+ if(a==='stopInf'){quiz.done=true;render()}
+ if(a==='endQuiz'){quiz=null;render()}
+ if(a==='addDict'){const c=document.getElementById('d-c').value.trim(),i=document.getElementById('d-i').value.trim();if(c&&i){S.dict.unshift({c,i});save();render();document.getElementById('d-c').focus()}}
+ if(a==='copy'){navigator.clipboard?.writeText(JSON.stringify(S)).then(()=>{document.getElementById('msg').textContent='Copiado.'}).catch(()=>{document.getElementById('j').select();document.getElementById('msg').textContent='Selecciona y copia el texto.'})}
+ if(a==='dl'){const b=new Blob([JSON.stringify(S,null,1)],{type:'application/json'}),u=URL.createObjectURL(b),l=document.createElement('a');l.href=u;l.download='rutas_memoria_'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),1000)}
+});
+document.addEventListener('input',e=>{if(e.target.id==='d-q'){q=e.target.value;const p=e.target.selectionStart;render();const n=document.getElementById('d-q');n.focus();n.setSelectionRange(p,p)}});
+document.addEventListener('keydown',e=>{if(e.target.id==='d-i'&&e.key==='Enter')document.querySelector('[data-act=addDict]').click()});
+document.addEventListener('change',e=>{if(e.target.id==='inf'){infPref=e.target.checked;return}if(e.target.id!=='imp')return;const f=e.target.files[0];if(!f)return;f.text().then(t=>{const n=JSON.parse(t);if(!Array.isArray(n.routes))throw 0;S=n;S.dict=S.dict||[];sel=S.routes[0]?.id;save();render();document.getElementById('msg').textContent='Respaldo cargado.'}).catch(()=>{document.getElementById('msg').textContent='Ese archivo no es un respaldo válido.'})});
+
+render();
+}
+</script>
+<script>
+if('serviceWorker' in navigator && location.protocol==='https:'){
+  window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+
+</body>
+</html>
